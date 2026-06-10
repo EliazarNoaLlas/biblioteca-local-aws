@@ -72,13 +72,14 @@ services:
       - biblioteca_net
 
   # ─────────────────────────────────────────────────────────
-  # Amazon EC2  →  Contenedor Flask (aplicación web)
+  # Amazon EC2  →  Contenedor Flask + Gunicorn (aplicación web)
   # ─────────────────────────────────────────────────────────
   app:
     build: ./app
     container_name: biblioteca_app
-    ports:
-      - "5000:5000"   # localhost:5000 ≈ IP-publica-EC2:5000
+    # Puerto 8000 solo accesible dentro de la red Docker (Nginx hace el proxy)
+    expose:
+      - "8000"
     env_file:
       - .env
     depends_on:
@@ -89,6 +90,23 @@ services:
     networks:
       - biblioteca_net
     restart: on-failure
+
+  # ─────────────────────────────────────────────────────────
+  # Nginx  →  Servidor web público (proxy inverso a Gunicorn)
+  # Equivalente a Nginx en una instancia EC2
+  # ─────────────────────────────────────────────────────────
+  nginx:
+    image: nginx:latest
+    container_name: biblioteca_nginx
+    ports:
+      - "80:80"       # localhost:80 ≈ IP-publica-EC2:80
+    volumes:
+      - ./nginx/biblioteca.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - biblioteca_net
+    restart: unless-stopped
 
 volumes:
   mysql_data:

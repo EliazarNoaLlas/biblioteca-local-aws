@@ -16,11 +16,12 @@ acceso al laboratorio AWS Academy Cloud Architecting.
 
 | Servicio AWS          | Implementación local       | Función                        |
 |-----------------------|----------------------------|--------------------------------|
-| Amazon EC2            | Flask en contenedor Docker | Ejecuta la aplicación web      |
+| Amazon EC2 (app)      | Flask + Gunicorn en Docker | Ejecuta la aplicación web      |
+| Nginx en EC2          | Nginx en Docker            | Servidor web / proxy inverso   |
 | Amazon RDS / Aurora   | MySQL 8 en Docker          | Almacena catálogo de libros    |
 | Amazon S3             | MinIO en Docker            | Almacena portadas de libros    |
 | Security Groups       | Puertos Docker Compose     | Control de acceso por puertos  |
-| IP pública EC2        | localhost:5000             | Acceso web local               |
+| IP pública EC2 :80    | localhost:80               | Acceso web local via Nginx     |
 | Bucket S3             | biblioteca-portadas        | Contenedor de imágenes         |
 
 ---
@@ -74,30 +75,39 @@ python setup_minio.py
 ### 4. Abrir la aplicación
 
 ```
-http://localhost:5000
+http://localhost/
 ```
+
+> La aplicación ya no se expone en el puerto `5000`. Nginx recibe la petición en el puerto `80`
+> y la reenvía internamente a Gunicorn en el puerto `8000`.
 
 ---
 
 ## Acceso a servicios
 
-| Servicio         | URL                     | Credenciales                          |
-|------------------|-------------------------|---------------------------------------|
-| Aplicación web   | http://localhost:5000   | —                                     |
-| Consola MinIO    | http://localhost:9001   | minioadmin / minioadmin123            |
-| API MinIO (S3)   | http://localhost:9000   | minioadmin / minioadmin123            |
-| MySQL            | localhost:3306          | admin / admin12345  (db: biblioteca)  |
+| Servicio              | URL                     | Credenciales                          |
+|-----------------------|-------------------------|---------------------------------------|
+| Aplicación web (Nginx)| http://localhost/       | —                                     |
+| Consola MinIO         | http://localhost:9001   | minioadmin / minioadmin123            |
+| API MinIO (S3)        | http://localhost:9000   | minioadmin / minioadmin123            |
+| MySQL                 | localhost:3308          | admin / admin12345  (db: biblioteca)  |
 
 ---
 
 ## Comandos útiles
 
 ```powershell
-# Ver contenedores activos
+# Ver contenedores activos y puertos
 docker ps
 
-# Ver logs de la aplicación Flask
-docker compose logs -f app
+# Ver logs de Gunicorn (Flask)
+docker compose logs app
+
+# Ver logs de Nginx
+docker compose logs nginx
+
+# Probar Nginx desde terminal
+curl -I http://localhost
 
 # Entrar a MySQL y consultar libros
 docker exec -it biblioteca_mysql mysql -u admin -padmin12345 biblioteca
